@@ -1,0 +1,128 @@
+// internal/proto/keeper.proto
+edition = "2023";
+
+package keeper;
+
+option go_package = "github.com/IvanKondrashkov/go-keeper/internal/proto";
+
+import "google/protobuf/timestamp.proto";
+
+service GophKeeperService {
+  rpc Register(RegisterRequest) returns (RegisterResponse);
+  rpc Login(LoginRequest) returns (LoginResponse);
+  rpc RefreshToken(RefreshTokenRequest) returns (RefreshTokenResponse);
+  rpc StoreData(StoreDataRequest) returns (StoreDataResponse);
+  rpc GetData(GetDataRequest) returns (GetDataResponse);
+  rpc DeleteData(DeleteDataRequest) returns (DeleteDataResponse);
+  rpc Sync(SyncRequest) returns (SyncResponse);
+}
+
+message DataRecord {
+  string id = 1;
+  string user_id = 2;
+  DataType type = 3;
+  string name = 4;
+  bytes encrypted_data = 5;
+  string metadata = 6;
+  google.protobuf.Timestamp created_at = 7;
+  google.protobuf.Timestamp updated_at = 8;
+  uint32 version = 9;
+}
+
+enum DataType {
+  LOGIN_PASSWORD = 0;
+  TEXT = 1;
+  BINARY = 2;
+  CARD = 3;
+}
+
+message LoginPasswordData {
+  string login = 1;
+  string password = 2;
+  string website = 3;
+}
+
+message TextData {
+  string content = 1;
+  string description = 2;
+}
+
+message CardData {
+  string number = 1;
+  string holder = 2;
+  string expiry = 3;
+  string cvv = 4;
+  string bank = 5;
+}
+
+message DataContainer {
+  oneof data {
+    LoginPasswordData login_password = 1;
+    TextData text = 2;
+    bytes binary = 3;
+    CardData card = 4;
+  }
+}
+
+
+message RegisterRequest {
+  string login = 1;
+  string password = 2;
+}
+
+message RegisterResponse {
+  string user_id = 1;
+}
+
+message LoginRequest {
+  string login = 1;
+  string password = 2;
+}
+
+message LoginResponse {
+  string user_id = 1;
+  string access_token = 2;
+  string refresh_token = 3;
+}
+
+message RefreshTokenRequest {
+  string refresh_token = 1;
+}
+
+message RefreshTokenResponse {
+  string access_token = 1;
+  string refresh_token = 2;
+}
+
+message StoreDataRequest {
+  string record_id = 1;
+  DataType type = 2;
+  DataContainer data = 3;
+}
+
+message StoreDataResponse {
+  string record_id = 1;
+}
+
+message GetDataRequest {
+  string record_id = 1;
+}
+
+message GetDataResponse {
+  DataRecord record = 1;
+  DataContainer data = 2;
+}
+
+message DeleteDataRequest {
+  string record_id = 1;
+}
+
+message DeleteDataResponse {
+}
+
+message SyncRequest {
+}
+
+message SyncResponse {
+  repeated GetDataResponse records = 1;
+}
