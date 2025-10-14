@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	cliCfg "github.com/IvanKondrashkov/go-keeper/internal/config/client"
+	"github.com/IvanKondrashkov/go-keeper/internal/logger"
 	pb "github.com/IvanKondrashkov/go-keeper/internal/proto"
 
 	"google.golang.org/grpc"
@@ -20,16 +21,17 @@ const (
 type Client struct {
 	accessToken  string                     // Токен access
 	refreshToken string                     // Токен refresh
+	Logger       *logger.ZapLogger          // Логгер для записи событий
 	conn         *grpc.ClientConn           // Соединение клиента
 	client       pb.GophKeeperServiceClient // Клиент
 }
 
 // NewClient создает новый экземпляр gRPC клиента
 // Возвращает инициализированный Client или ошибку
-func NewClient() (*Client, error) {
+func NewClient(zl *logger.ZapLogger) (*Client, error) {
 	var opts []grpc.DialOption
 	if cliCfg.EnableHTTPS {
-		creds, err := credentials.NewClientTLSFromFile("cert/server.crt", "")
+		creds, err := credentials.NewClientTLSFromFile(cliCfg.PathCert, "")
 		if err != nil {
 			return nil, fmt.Errorf("failed to load TLS credentials: %w", err)
 		}
@@ -47,6 +49,7 @@ func NewClient() (*Client, error) {
 	}
 
 	return &Client{
+		Logger: zl,
 		conn:   conn,
 		client: pb.NewGophKeeperServiceClient(conn),
 	}, nil

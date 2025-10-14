@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"log"
-	"os"
 	"os/signal"
 	"syscall"
 
@@ -35,10 +34,10 @@ func run() error {
 	}
 	defer zl.Sync()
 
-	ctx, cancel := context.WithTimeout(context.Background(), cliCfg.TerminationTimeout)
+	ctx, cancel := signal.NotifyContext(context.Background(), syscall.SIGTERM, syscall.SIGINT, syscall.SIGQUIT)
 	defer cancel()
 
-	newClient, err := client.NewClient()
+	newClient, err := client.NewClient(zl)
 	if err != nil {
 		return err
 	}
@@ -52,14 +51,12 @@ func run() error {
 	case <-ctx.Done():
 		return ctx.Err()
 	default:
-		return runClient(zl, newClient)
+		return runClient(ctx, zl, newClient)
 	}
 }
 
-func runClient(zl *logger.ZapLogger, cli *client.Client) error {
-	sigChan := make(chan os.Signal, 1)
+func runClient(ctx context.Context, zl *logger.ZapLogger, cli *client.Client) error {
 	errChan := make(chan error, 1)
-	signal.Notify(sigChan, syscall.SIGTERM, syscall.SIGINT, syscall.SIGQUIT)
 
 	rootCmd := &cobra.Command{
 		Use:   "keeper",
@@ -69,7 +66,8 @@ func runClient(zl *logger.ZapLogger, cli *client.Client) error {
 
 	rootCmd.AddCommand(client.NewAuthCommand(cli))
 	rootCmd.AddCommand(client.NewSyncCommand(cli))
-	rootCmd.AddCommand(client.NewVersionCommand())
+	rootCmd.AddCommand(client.NewVersionCommand(cli))
+	rootCmd.AddCommand(client.NewStoreCommand(cli))
 
 	go func() {
 		zl.Log.Info("gRPC client starting", zap.String("address", cliCfg.ClientAddressGrpc), zap.Bool("tls", cliCfg.EnableHTTPS))
@@ -77,11 +75,8 @@ func runClient(zl *logger.ZapLogger, cli *client.Client) error {
 	}()
 
 	select {
-	case sig := <-sigChan:
-		_, cancel := context.WithTimeout(context.Background(), cliCfg.TerminationTimeout)
-		defer cancel()
-
-		zl.Log.Info("Received signal, shutting down gracefully", zap.String("signal", sig.String()))
+	case <-ctx.Done():
+		zl.Log.Info("Received signal, shutting down gracefully", zap.String("signal", "context canceled"))
 		zl.Log.Info("Stopping gRPC client...")
 		zl.Log.Info("Client stopped gracefully")
 		return nil

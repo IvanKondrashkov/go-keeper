@@ -20,3 +20,12 @@ type DataRecord struct {
 	UpdatedAt     sql.NullTime `json:"updated_at"`
 	Version       uint32       `json:"version"`
 }
+
+// Card представляет информацию о картах
+type Card struct {
+	Number string `json:"number"`
+	Holder string `json:"holder"`
+	Expiry string `json:"expiry"`
+	Cvv    string `json:"cvv"`
+	Bank   string `json:"bank"`
+}

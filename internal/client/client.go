@@ -21,6 +21,21 @@ func (c *Client) RefreshToken(ctx context.Context, in *pb.RefreshTokenRequest) (
 	return c.client.RefreshToken(ctx, in)
 }
 
+// StoreData обертка gRPC клиента
+func (c *Client) StoreData(ctx context.Context, in *pb.StoreDataRequest) (*pb.StoreDataResponse, error) {
+	return c.client.StoreData(ctx, in)
+}
+
+// GetData обертка gRPC клиента
+func (c *Client) GetData(ctx context.Context, in *pb.GetDataRequest) (*pb.GetDataResponse, error) {
+	return c.client.GetData(ctx, in)
+}
+
+// DeleteData обертка gRPC клиента
+func (c *Client) DeleteData(ctx context.Context, in *pb.DeleteDataRequest) (*pb.DeleteDataResponse, error) {
+	return c.client.DeleteData(ctx, in)
+}
+
 // Sync обертка gRPC клиента
 func (c *Client) Sync(ctx context.Context, in *pb.SyncRequest) (*pb.SyncResponse, error) {
 	return c.client.Sync(ctx, in)

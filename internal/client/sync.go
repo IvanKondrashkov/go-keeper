@@ -2,12 +2,12 @@ package client
 
 import (
 	"context"
-	"fmt"
 
 	"github.com/IvanKondrashkov/go-keeper/internal/config/client"
 	pb "github.com/IvanKondrashkov/go-keeper/internal/proto"
 
 	"github.com/spf13/cobra"
+	"go.uber.org/zap"
 	"google.golang.org/grpc/metadata"
 )
 
@@ -45,11 +45,11 @@ func syncHandler(cli *Client) func(cmd *cobra.Command, args []string) {
 		ctx = metadata.NewOutgoingContext(ctx, md)
 		resp, err := cli.Sync(ctx, &pb.SyncRequest{})
 		if err != nil {
-			fmt.Printf("Synchronization failed: %v\n", err)
+			cli.Logger.Log.Error("Synchronization failed:", zap.Error(err))
 			return
 		}
 
-		fmt.Printf("Synchronization completed successfully\n")
-		fmt.Printf("Records synchronized: %v\n", resp.GetRecords())
+		cli.Logger.Log.Info("Synchronization completed successfully")
+		cli.Logger.Log.Info("Records synchronized:", zap.Any("records", resp.GetRecords()))
 	}
 }

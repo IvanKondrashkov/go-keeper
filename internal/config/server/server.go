@@ -17,6 +17,8 @@ type Config struct {
 	LogLevel          string `env:"LOG_LEVEL"`           // Уровень логирования (DEBUG, INFO, WARN, ERROR)
 	DatabaseDSN       string `env:"DATABASE_DSN"`        // DSN для подключения к БД
 	AuthKey           string `env:"AUTH_KEY"`            // Ключ для аутентификации
+	PathKey           string `env:"PATH_KEY"`            // Путь до ключа TLS
+	PathCert          string `env:"PATH_CERT"`           // Путь до сертификата TLS
 
 	TerminationTimeout int  `env:"TERMINATION_TIMEOUT"` // Таймаут завершения работы (в секундах)
 	EnableHTTPS        bool `env:"ENABLE_HTTPS"`        // Включение защищенного протокола
@@ -40,6 +42,8 @@ var (
 	AwsBucket         = ""
 	AwsID             = ""
 	AwsKey            = ""
+	PathKey           = "cert/server.key"
+	PathCert          = "cert/server.crt"
 
 	TerminationTimeout = time.Second * 30
 	EnableHTTPS        = false
@@ -65,7 +69,9 @@ func applyEnvConfig(envCfg Config) {
 	config.ApplyEnvStrIfEmpty(&ServerAddressGrpc, envCfg.ServerAddressGrpc)
 	config.ApplyEnvStrIfEmpty(&LogLevel, envCfg.LogLevel)
 	config.ApplyEnvStrIfEmpty(&DatabaseDSN, envCfg.DatabaseDSN)
-	config.ApplyEnvByteIfEmpty(&AuthKey, envCfg.DatabaseDSN)
+	config.ApplyEnvByteIfEmpty(&AuthKey, envCfg.AuthKey)
+	config.ApplyEnvStrIfEmpty(&PathKey, envCfg.PathKey)
+	config.ApplyEnvStrIfEmpty(&PathCert, envCfg.PathCert)
 	config.ApplyEnvStrIfEmpty(&AwsEndpoint, envCfg.AwsEndpoint)
 	config.ApplyEnvStrIfEmpty(&AwsBucket, envCfg.AwsBucket)
 	config.ApplyEnvStrIfEmpty(&AwsID, envCfg.AwsID)

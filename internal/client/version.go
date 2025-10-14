@@ -1,7 +1,7 @@
 package client
 
 import (
-	"fmt"
+	"go.uber.org/zap"
 
 	"github.com/spf13/cobra"
 )
@@ -15,16 +15,16 @@ var (
 )
 
 // NewVersionCommand создает рутовую команду получения информации о сборке клиента
-func NewVersionCommand() *cobra.Command {
+func NewVersionCommand(cli *Client) *cobra.Command {
 	return &cobra.Command{
 		Use:   "version",
 		Short: "Show client version information",
 		Run: func(cmd *cobra.Command, args []string) {
-			fmt.Print(String())
+			cli.Logger.Log.Info("Client version information",
+				zap.String("version", Version),
+				zap.String("commit", Commit),
+				zap.String("build_date", Date),
+				zap.String("built_by", BuiltBy))
 		},
 	}
-}
-
-func String() string {
-	return fmt.Sprintf("Version: %s\nCommit: %s\nBuild Date: %s\nBuilt By: %s", Version, Commit, Date, BuiltBy)
 }

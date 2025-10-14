@@ -2,12 +2,12 @@ package client
 
 import (
 	"context"
-	"fmt"
 
 	"github.com/IvanKondrashkov/go-keeper/internal/config/client"
 	pb "github.com/IvanKondrashkov/go-keeper/internal/proto"
 
 	"github.com/spf13/cobra"
+	"go.uber.org/zap"
 	"google.golang.org/grpc/metadata"
 )
 
@@ -69,7 +69,7 @@ func registerHandler(cli *Client) func(cmd *cobra.Command, args []string) {
 		password := args[1]
 
 		if len(password) < maxPasswordLen {
-			fmt.Println("Error: Password must be at least 6 characters long")
+			cli.Logger.Log.Error("Password must be at least 6 characters long")
 			return
 		}
 
@@ -81,12 +81,12 @@ func registerHandler(cli *Client) func(cmd *cobra.Command, args []string) {
 			Password: &password,
 		})
 		if err != nil {
-			fmt.Printf("Registration failed: %v\n", err)
+			cli.Logger.Log.Error("Registration failed:", zap.Error(err))
 			return
 		}
 
-		fmt.Printf("Successfully registered user: %s\n", login)
-		fmt.Printf("User ID: %s\n", *resp.UserId)
+		cli.Logger.Log.Info("Successfully registered user:", zap.String("login", login))
+		cli.Logger.Log.Info("User ID:", zap.String("userID", *resp.UserId))
 	}
 }
 
@@ -104,13 +104,13 @@ func loginHandler(cli *Client) func(cmd *cobra.Command, args []string) {
 			Password: &password,
 		})
 		if err != nil {
-			fmt.Printf("Login failed: %v\n", err)
+			cli.Logger.Log.Error("Login failed:", zap.Error(err))
 			return
 		}
 		cli.SetAccessToken(resp.GetAccessToken())
 		cli.SetRefreshToken(resp.GetRefreshToken())
 
-		fmt.Printf("Successfully logged in as: %s\n", login)
+		cli.Logger.Log.Info("Successfully logged in as:", zap.String("login", login))
 	}
 }
 
@@ -129,12 +129,12 @@ func refreshHandler(cli *Client) func(cmd *cobra.Command, args []string) {
 			RefreshToken: cli.GetRefreshToken(),
 		})
 		if err != nil {
-			fmt.Printf("Refresh failed: %v\n", err)
+			cli.Logger.Log.Error("Refresh failed:", zap.Error(err))
 			return
 		}
 		cli.SetAccessToken(resp.GetAccessToken())
 		cli.SetRefreshToken(resp.GetRefreshToken())
 
-		fmt.Printf("Successfully refreshed tokens\n")
+		cli.Logger.Log.Info("Successfully refreshed tokens")
 	}
 }

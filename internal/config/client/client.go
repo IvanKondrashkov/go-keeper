@@ -14,6 +14,7 @@ import (
 type Config struct {
 	ClientAddressGrpc string `env:"CLIENT_ADDRESS_GRPC"` // Адрес клиента gRPC в формате host:port
 	LogLevel          string `env:"LOG_LEVEL"`           // Уровень логирования (DEBUG, INFO, WARN, ERROR)
+	PathCert          string `env:"PATH_CERT"`           // Путь до сертификата TLS
 	EnableHTTPS       bool   `env:"ENABLE_HTTPS"`        // Включение защищенного протокола
 
 	TerminationTimeout int `env:"TERMINATION_TIMEOUT"` // Таймаут завершения работы (в секундах)
@@ -23,6 +24,7 @@ type Config struct {
 var (
 	ClientAddressGrpc = "localhost:8080"
 	LogLevel          = "INFO"
+	PathCert          = "cert/server.crt"
 	EnableHTTPS       = false
 
 	TerminationTimeout = time.Second * 30
@@ -46,6 +48,7 @@ func ParseConfig() error {
 func applyEnvConfig(envCfg Config) {
 	config.ApplyEnvStrIfEmpty(&ClientAddressGrpc, envCfg.ClientAddressGrpc)
 	config.ApplyEnvStrIfEmpty(&LogLevel, envCfg.LogLevel)
+	config.ApplyEnvStrIfEmpty(&PathCert, envCfg.PathCert)
 	config.ApplyEnvBollIfEmpty(&EnableHTTPS, envCfg.EnableHTTPS)
 	config.ApplyEnvDurationIfEmpty(&TerminationTimeout, envCfg.TerminationTimeout)
 }

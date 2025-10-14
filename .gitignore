@@ -12,8 +12,10 @@
 *.out
 
 # Binaries
-cmd/shortener/main
-cmd/shortener/shortener
+bin/
+
+# Cert
+cert/
 
 # Dependency directories (remove the comment below to include it)
 vendor/

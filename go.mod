@@ -1,6 +1,6 @@
 module github.com/IvanKondrashkov/go-keeper
 
-go 1.22.9
+go 1.25.3
 
 require (
 	github.com/aws/aws-sdk-go-v2 v1.39.2
@@ -18,7 +18,7 @@ require (
 	go.uber.org/zap v1.27.0
 	golang.org/x/crypto v0.23.0
 	google.golang.org/grpc v1.64.0
-	google.golang.org/protobuf v1.33.0
+	google.golang.org/protobuf v1.36.10
 )
 
 require (

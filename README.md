@@ -31,6 +31,8 @@ docker-compose up -d
 | `LOG_LEVEL` | `INFO` | Уровень логирования (DEBUG, INFO, WARN, ERROR) |
 | `DATABASE_DSN` | - | DSN для подключения к PostgreSQL |
 | `AUTH_KEY` | hex-ключ | Ключ для аутентификации JWT |
+| `PATH_KEY` | `cert/server.key` | Путь до ключа TLS |
+| `PATH_CERT` | `cert/server.crt` | Путь до сертификата TLS |
 | `TERMINATION_TIMEOUT` | `30s` | Таймаут завершения работы |
 | `ENABLE_HTTPS` | `false` | Включение TLS |
 | `AWS_ENDPOINT` | - | URL Yandex Cloud S3 |
@@ -45,6 +47,7 @@ docker-compose up -d
 |------------|--------------|-----------|
 | `CLIENT_ADDRESS_GRPC` | `localhost:8080` | Адрес gRPC сервера для подключения |
 | `LOG_LEVEL` | `INFO` | Уровень логирования (DEBUG, INFO, WARN, ERROR) |
+| `PATH_CERT` | `cert/server.crt` | Путь до сертификата TLS |
 | `ENABLE_HTTPS` | `false` | Включение TLS |
 | `TERMINATION_TIMEOUT` | `30s` | Таймаут завершения работы |
 

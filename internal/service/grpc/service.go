@@ -120,17 +120,19 @@ func (s *Server) StoreData(ctx context.Context, in *pb.StoreDataRequest) (*pb.St
 	}
 
 	var bytea []byte
+	var objectKey string
 	switch in.GetType() {
 	case pb.DataType_BINARY:
-		objectKey, err := s.S3Repository.StoreBinaryData(ctx, in.GetData().GetBinary())
+		objectKey, err = s.S3Repository.StoreBinaryData(ctx, in.GetData().GetBinary())
 		if err != nil {
+			_ = s.Repository.Rollback(ctx, tx)
 			return nil, status.Error(codes.Internal, "Failed to store binary data!")
 		}
 		bytea = []byte(objectKey)
 	default:
-		var err error
 		bytea, err = data.SerializeData(in.GetType(), in.GetData())
 		if err != nil {
+			_ = s.Repository.Rollback(ctx, tx)
 			return nil, status.Error(codes.Internal, "Failed to serialize data!")
 		}
 	}
@@ -139,6 +141,7 @@ func (s *Server) StoreData(ctx context.Context, in *pb.StoreDataRequest) (*pb.St
 	encryptionKey := s.CryptoManager.DeriveKey(server.AuthKey, []byte(userID.String()))
 	encryptedData, err := s.CryptoManager.EncryptData(bytea, encryptionKey)
 	if err != nil {
+		_ = s.Repository.Rollback(ctx, tx)
 		return nil, status.Error(codes.Internal, "Failed to encrypt data!")
 	}
 
@@ -155,10 +158,20 @@ func (s *Server) StoreData(ctx context.Context, in *pb.StoreDataRequest) (*pb.St
 		return nil, status.Error(codes.Internal, "Failed to store data!")
 	}
 
+	if err = s.Repository.Commit(ctx, tx); err != nil {
+		if in.GetType() == pb.DataType_BINARY {
+			err = s.S3Repository.DeleteBinaryData(context.Background(), objectKey)
+			if err != nil {
+				return nil, status.Error(codes.Internal, "Failed to remove binary data!")
+			}
+		}
+		return nil, status.Error(codes.Internal, "Failed to commit transaction!")
+	}
+
 	RecordID := id.String()
 	return &pb.StoreDataResponse{
 		RecordId: &RecordID,
-	}, s.Repository.Commit(ctx, tx)
+	}, err
 }
 
 // GetData получает данные пользователя (login, text, card, binary) в дешифрованном виде, gRPC обертка
@@ -234,6 +247,7 @@ func (s *Server) DeleteData(ctx context.Context, in *pb.DeleteDataRequest) (*pb.
 	encryptionKey := s.CryptoManager.DeriveKey(server.AuthKey, []byte(userID.String()))
 	decryptedData, err := s.CryptoManager.DecryptData(record.EncryptedData, encryptionKey)
 	if err != nil {
+		_ = s.Repository.Rollback(ctx, tx)
 		return nil, status.Error(codes.Internal, "Failed to decrypt data!")
 	}
 
@@ -271,10 +285,11 @@ func (s *Server) Sync(ctx context.Context, in *pb.SyncRequest) (*pb.SyncResponse
 		return nil, status.Error(codes.NotFound, "Data not found!")
 	}
 
+	var decryptedData []byte
 	var dataResponses []*pb.GetDataResponse
 	for _, record := range records {
 		encryptionKey := s.CryptoManager.DeriveKey(server.AuthKey, []byte(userID.String()))
-		decryptedData, err := s.CryptoManager.DecryptData(record.EncryptedData, encryptionKey)
+		decryptedData, err = s.CryptoManager.DecryptData(record.EncryptedData, encryptionKey)
 		if err != nil {
 			return nil, status.Error(codes.Internal, "Failed to decrypt data!")
 		}
@@ -322,7 +337,7 @@ func (s *Server) Start() error {
 	}
 
 	if server.EnableHTTPS {
-		creds, err := credentials.NewServerTLSFromFile("cert/server.crt", "cert/server.key")
+		creds, err := credentials.NewServerTLSFromFile(server.PathCert, server.PathKey)
 		if err != nil {
 			return err
 		}
