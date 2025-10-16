@@ -1,0 +1,54 @@
+services:
+  keeper-db:
+    image: postgres:14-alpine
+    container_name: keeper-db-ct
+    volumes:
+      - postgres_home:/var/lib/postgresql/data/
+    ports:
+      - 5432:5432
+    environment:
+      - POSTGRES_DB=keeper
+      - POSTGRES_USER=root
+      - POSTGRES_PASSWORD=root
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U root -d keeper" ]
+      interval: 10s
+      timeout: 2s
+      retries: 2
+
+  server:
+    build:
+      context: .
+      dockerfile: cmd/server/Dockerfile
+    container_name: keeper-server-ct
+    ports:
+      - "8080:8080"
+    environment:
+      - SERVER_ADDRESS_GRPC=:8080
+      - DATABASE_DSN=postgres://root:root@keeper-db:5432/keeper?sslmode=disable
+      - LOG_LEVEL=info
+      - ENABLE_HTTPS=false
+      - AWS_ID=${AWS_ID}
+      - AWS_KEY=${AWS_KEY}
+      - AWS_ENDPOINT=${AWS_ENDPOINT}
+      - AWS_BUCKET=${AWS_BUCKET}
+    depends_on:
+      keeper-db:
+        condition: service_healthy
+
+  client:
+    build:
+      context: .
+      dockerfile: cmd/client/Dockerfile
+    container_name: keeper-client-ct
+    environment:
+      - CLIENT_ADDRESS_GRPC=server:8080
+      - ENABLE_HTTPS=false
+      - LOG_LEVEL=info
+    depends_on:
+      - server
+    stdin_open: true
+    tty: true
+
+volumes:
+  postgres_home:
